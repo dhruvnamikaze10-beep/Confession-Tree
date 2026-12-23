@@ -11,13 +11,14 @@ const shapeOf = (key) => (Object.hasOwn(SHAPES, key) ? SHAPES[key] : 'Ball').toL
 
 // ---------- browser storage (falls back to memory when it is blocked) ----------
 const memory = {};
+let storageWorks = true;
 const disk = {
   read(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key)) ?? memory[key] ?? fallback; } catch { return memory[key] ?? fallback; }
   },
   write(key, value) {
     memory[key] = value;
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* memory only */ }
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { storageWorks = false; }
   },
 };
 const MINE = 'confession-tree:mine';       // [{ id, key, name, color, topper, trim }]
@@ -30,6 +31,7 @@ const forget = (id) => disk.write(MINE, mine().filter((t) => t.id !== id));
 // ---------- where trees are saved ----------
 async function call(method, path, { key, body } = {}) {
   let res;
+  if (navigator.onLine === false) throw new Error("You're offline. Connect to the internet and try again.");
   try {
     res = await fetch(`/api/${path}`, {
       method,
@@ -38,7 +40,7 @@ async function call(method, path, { key, body } = {}) {
       signal: AbortSignal.timeout?.(15000),
     });
   } catch {
-    throw new Error("Couldn't reach the site. Check your connection and try again.");
+    throw new Error("Couldn't reach the site. Check your internet connection and try again.");
   }
   const data = await res.json().catch(() => null);
   if (!res.ok || !data) throw Object.assign(new Error(data?.error || 'Something went wrong. Try again in a moment.'), { status: res.status });
@@ -88,17 +90,17 @@ let exampleData = {
   example: {
     name: 'Mika', note: 'Example tree. Nothing you hang here is saved.', color: 'pine', topper: 'parol', trim: 'lights', readers: 'everyone', paused: false,
     confessions: [
-      ['I was the one who ate your leftover pizza. Twice.', '', 'gift', 'red'],
-      ["I've liked you since our first group project. That's why I always volunteered to do the slides.", '', 'heart', 'pink'],
-      ["I have your umbrella. I've had it since June.", '', 'mitten', 'blue'],
+      ['I was the one who ate your leftover pizza. Twice.', 'Bea', 'gift', 'red'],
+      ["I've liked you since our first group project. That's why I always volunteered to do the slides.", 'Carlo', 'heart', 'pink'],
+      ["I have your umbrella. I've had it since June.", 'Nica', 'mitten', 'blue'],
       ['I told everyone I left the exam early because it was easy. Half of it was blank.', 'Mico', 'bell', 'yellow'],
       ['You said my adobo was the best you ever had. It was my lola\'s. She says hi.', 'Paolo', 'cookie', 'red'],
-      ['I joined the choir only because you were in it. I cannot sing.', '', 'parol', 'orange'],
+      ['I joined the choir only because you were in it. I cannot sing.', 'Migs', 'parol', 'orange'],
       ['I never read the book you lent me. I did cry at the movie, though.', 'Tin', 'ball', 'white'],
-      ["The surprise party was your little brother's idea. We just took the credit.", '', 'cane', 'red'],
-      ['I laugh at your jokes three seconds late because I practice looking calm first.', '', 'heart', 'red'],
-      ['I still have the thank-you note you wrote me in first year. It is in my wallet.', '', 'ball', 'yellow'],
-      ['I pretend to be lost on campus so you will walk me to class.', '', 'ball', 'blue'],
+      ["The surprise party was your little brother's idea. We just took the credit.", 'Ella', 'cane', 'red'],
+      ['I laugh at your jokes three seconds late because I practice looking calm first.', 'Ken', 'heart', 'red'],
+      ['I still have the thank-you note you wrote me in first year. It is in my wallet.', 'Trish', 'ball', 'yellow'],
+      ['I pretend to be lost on campus so you will walk me to class.', 'Jas', 'ball', 'blue'],
     ].map(([text, from, shape, color], i) => ({ id: `sample${i}`, text, from, shape, color })),
   },
 };
@@ -118,6 +120,52 @@ async function detectPreview() {
     preview = !isApi;
   }
   $('#preview-notice').hidden = !preview;
+}
+
+// ---------- checking what people type ----------
+// Each check returns what to tell the person, or nothing when the field is fine. lib/store.js checks again.
+const UNSEEN = /[\s\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180E\u200B-\u200F\u2028-\u202E\u2060-\u206F\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0]/g;
+const isBlank = (value) => !value.replace(UNSEEN, '');
+function nameProblem(value) {
+  if (isBlank(value)) return 'Add your name.';
+  const letters = (value.match(/\p{L}/gu) || []).join('').toLowerCase();
+  if (letters.length < 2) return 'Use a real name with at least 2 letters.';
+  if (/^an+onym|^(anon|unknown|noname|nobody|none|secret|hidden|someone)$/.test(letters) || /^\s*n\s*\/\s*a\s*$/i.test(value)) return "Use your name. Anonymous isn't allowed here.";
+  return '';
+}
+const CHECKS = {
+  'tree-name': nameProblem,
+  'tree-note': (v) => (isBlank(v) ? 'Write a note for your visitors.' : ''),
+  confession: (v) => (isBlank(v) ? 'Write your confession.' : ''),
+  signed: nameProblem,
+  'owner-key': (v) => (isBlank(v) ? 'Paste your owner key.' : /^\s*[a-z0-9]{6,20}-[a-z0-9]{10,40}\s*$/i.test(v) ? '' : "That doesn't look like an owner key. It has two parts with a dash between them."),
+};
+function mark(id, problem) {
+  const note = $(`#${id}-miss`);
+  note.textContent = problem;
+  note.hidden = !problem;
+  $(`#${id}`).setAttribute('aria-invalid', String(Boolean(problem)));
+}
+function allFilled(...ids) {
+  const wrong = ids.filter((id) => {
+    const problem = CHECKS[id]($(`#${id}`).value);
+    mark(id, problem);
+    return problem;
+  });
+  if (wrong.length) $(`#${wrong[0]}`).focus();
+  return !wrong.length;
+}
+// Take a message away as soon as the field is fixed.
+addEventListener('input', (e) => {
+  const id = e.target.id;
+  if (Object.hasOwn(CHECKS, id) && e.target.getAttribute('aria-invalid') === 'true') mark(id, CHECKS[id](e.target.value));
+});
+// Show that something is happening, and make a second press impossible.
+async function busy(button, label, work) {
+  const normal = button.textContent;
+  button.disabled = true;
+  button.textContent = label;
+  try { return await work(); } finally { button.disabled = false; button.textContent = normal; }
 }
 
 // ---------- option pickers ----------
@@ -190,7 +238,7 @@ addEventListener('click', (e) => {
 });
 
 function show(name) {
-  for (const id of ['home', 'tree', 'message']) $(`#${id}`).hidden = id !== name;
+  for (const id of ['boot', 'home', 'tree', 'message']) $(`#${id}`).hidden = id !== name;
   $('#home-more').hidden = name !== 'home';
   $('#nav-make').hidden = name === 'home';
   if (name !== 'tree') { $('#reading').hidden = true; setDock([]); }
@@ -334,7 +382,7 @@ function ownerPanel(tree, total) {
       ? el('p', { className: 'small', textContent: 'Your share link appears here once the site is online. For now, use "See it as a visitor" to hang a confession yourself.' })
       : copyField('share-link', 'Share link', treeURL(tree.id)),
     send,
-    inApp ? el('p', { className: 'inapp', textContent: `You're in ${inApp}'s browser, which may forget this tree. Save your owner key before you close it.` }) : null,
+    inApp || !storageWorks ? el('p', { className: 'inapp', textContent: `${inApp ? `You're in ${inApp}'s browser, which may forget this tree.` : "This browser isn't saving your tree."} Save your owner key before you close it.` }) : null,
     copyField('own-key', 'Owner key', `${tree.id}-${view.key}`, 'Save this. It is the only way to open your tree on another device, and anyone who has it can read everything.'),
     el('div', { className: 'row' }, el('button', { type: 'button', className: 'quiet', textContent: 'See it as a visitor', onclick: () => { view.asVisitor = true; drawTree(); } }), pause, del),
     error].filter(Boolean));
@@ -353,7 +401,7 @@ function twice(button, question, action) {
   };
 }
 
-const signature = (c) => (c.from ? c.from : 'Anonymous');
+const signature = (c) => c.from || 'No name given'; // only confessions from before names were required
 
 function drawNotes(tree, confessions) {
   const open = canRead() && confessions.length > 0;
@@ -412,8 +460,10 @@ function openHang() {
   }
   paintShapes();
   $('#hang-title').textContent = `Confess to ${tree.name}`;
-  $('#who-reads').textContent = tree.readers === 'everyone' ? 'Anyone with the link can read this.' : `Only ${tree.name} can open this, but they can choose to share it.`;
+  $('#who-reads').textContent = tree.readers === 'everyone' ? 'Anyone with the link can read this and see your name.' : `Only ${tree.name} can open this and see your name. They can choose to share it, without your name.`;
   $('#hang-error').hidden = true;
+  mark('confession', '');
+  mark('signed', '');
   countWords();
   hangBox.showModal();
   hangBox.scrollTop = 0;
@@ -422,30 +472,28 @@ const countWords = () => { $('#count').textContent = `${$('#confession').value.l
 
 $('#hang-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const error = $('#hang-error'), button = $('#hang-form .primary');
-  const text = $('#confession').value.trim();
+  const error = $('#hang-error');
   error.hidden = true;
-  if (!text) { error.textContent = 'Write your confession first.'; error.hidden = false; return; }
+  if (!allFilled('confession', 'signed')) return;
   const at = view;
-  button.disabled = true;
-  try {
-    const { id } = await store(at.id).confess(at.id, { text, from: $('#signed').value.trim(), shape: picked('shape'), color: picked('paint') });
-    $('#confession').value = '';
-    $('#signed').value = '';
-    hangBox.close();
-    if (view === at) {
-      at.newest = id;
-      at.page = 0;
-      await load();
-      $('#live-tree').scrollIntoView({ block: 'nearest' });
+  await busy($('#hang-form .primary'), 'Hanging it', async () => {
+    try {
+      const { id } = await store(at.id).confess(at.id, { text: $('#confession').value.trim(), from: $('#signed').value.trim(), shape: picked('shape'), color: picked('paint') });
+      $('#confession').value = '';
+      hangBox.close();
+      if (view === at) {
+        at.newest = id;
+        at.page = 0;
+        await load();
+        $('#live-tree').scrollIntoView({ block: 'nearest' });
+      }
+      navigator.vibrate?.([25, 40, 25]);
+      toast(`Your confession is on ${at.data.tree.name}'s tree.`);
+    } catch (err) {
+      error.textContent = err.message;
+      error.hidden = false;
     }
-    navigator.vibrate?.([25, 40, 25]);
-    toast(`Your confession is on ${at.data.tree.name}'s tree.`);
-  } catch (err) {
-    error.textContent = err.message;
-    error.hidden = false;
-  }
-  button.disabled = false;
+  });
 });
 
 // ---------- read a confession ----------
@@ -506,7 +554,7 @@ async function openStory(confession) {
   const job = {};
   picture = job;
   $('#story-title').textContent = confession ? 'Share this confession' : 'Share to your story';
-  $('#story-note').textContent = confession ? "The writer's name is left out of the picture, even if they signed it." : '';
+  $('#story-note').textContent = confession ? "The writer's name stays off the picture." : '';
   $('#story-link').hidden = preview;
   $('#story-error').hidden = true;
   $('#story-picture').hidden = true;
@@ -560,7 +608,7 @@ async function sharePicture() {
 }
 async function sendLink(tree) {
   try {
-    await navigator.share({ title: `${tree.name}'s confession tree`, text: 'Hang a confession on my Christmas tree. It can be anonymous.', url: treeURL(tree.id) });
+    await navigator.share({ title: `${tree.name}'s confession tree`, text: 'Hang a confession on my Christmas tree.', url: treeURL(tree.id) });
   } catch (error) {
     if (error.name !== 'AbortError') toast('Sharing was blocked here. Copy the link instead.');
   }
@@ -616,42 +664,43 @@ $('#shuffle').addEventListener('click', () => {
 });
 $('#make').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const error = $('#make-error'), button = $('#make .primary');
-  const tree = draft();
+  const error = $('#make-error');
   error.hidden = true;
-  if (!tree.name) { error.textContent = 'Add your name first.'; error.hidden = false; $('#tree-name').focus(); return; }
-  button.disabled = true;
-  try {
-    const { id, key } = await store().create(tree);
-    remember({ id, key, name: tree.name, color: tree.color, topper: tree.topper, trim: tree.trim });
-    $('#make').reset();
-    drawDraft();
-    visit(id);
-    toast('Your tree is ready.');
-  } catch (err) {
-    error.textContent = err.message;
-    error.hidden = false;
-  }
-  button.disabled = false;
+  if (!allFilled('tree-name', 'tree-note')) return;
+  const tree = draft();
+  await busy($('#make .primary'), 'Creating your tree', async () => {
+    try {
+      const { id, key } = await store().create(tree);
+      remember({ id, key, name: tree.name, color: tree.color, topper: tree.topper, trim: tree.trim });
+      $('#make').reset();
+      drawDraft();
+      visit(id);
+      toast('Your tree is ready.');
+    } catch (err) {
+      error.textContent = err.message;
+      error.hidden = false;
+    }
+  });
 });
 
 $('#unlock').addEventListener('submit', async (e) => {
   e.preventDefault();
   const error = $('#unlock-error');
-  const m = /^\s*([a-z0-9]{6,20})-([a-z0-9]{10,40})\s*$/i.exec($('#owner-key').value);
   error.hidden = true;
-  try {
-    if (!m) throw new Error("That doesn't look like an owner key. It has two parts with a dash between them.");
-    const [id, key] = [m[1].toLowerCase(), m[2].toLowerCase()];
-    const { tree, owner } = await store(id).get(id, key);
-    if (!owner) throw new Error("That key doesn't match this tree.");
-    remember({ id, key, name: tree.name, color: tree.color, topper: tree.topper, trim: tree.trim });
-    $('#owner-key').value = '';
-    visit(id);
-  } catch (err) {
-    error.textContent = err.message;
-    error.hidden = false;
-  }
+  if (!allFilled('owner-key')) return;
+  const [id, key] = $('#owner-key').value.trim().toLowerCase().split('-');
+  await busy($('#unlock button'), 'Opening', async () => {
+    try {
+      const { tree, owner } = await store(id).get(id, key);
+      if (!owner) throw new Error("That key doesn't match this tree. Check that you copied all of it.");
+      remember({ id, key, name: tree.name, color: tree.color, topper: tree.topper, trim: tree.trim });
+      $('#owner-key').value = '';
+      visit(id);
+    } catch (err) {
+      error.textContent = err.message;
+      error.hidden = false;
+    }
+  });
 });
 
 $('#pick-shape').addEventListener('change', drawHeld);
@@ -702,6 +751,17 @@ function tick(now) {
 const snowSize = new ResizeObserver(sizeSnow);
 snowSize.observe(canvas);
 requestAnimationFrame(tick);
+
+// ---------- when things go wrong ----------
+const online = () => { $('#offline').hidden = navigator.onLine !== false; };
+addEventListener('offline', online);
+addEventListener('online', () => { online(); toast("You're back online."); if (view && !view.data) go(); else refresh(); });
+online();
+// Only for faults in this site's own scripts. Browsers inside other apps add scripts that fail on their own.
+const ours = (text) => /\/(app|art|share)\.js/.test(text || '');
+const fault = () => toast('Something went wrong. Refresh the page and try again.');
+addEventListener('error', (e) => { if (ours(e.filename)) fault(); });
+addEventListener('unhandledrejection', (e) => { if (ours(e.reason?.stack)) fault(); });
 
 // ---------- add to home screen ----------
 let installPrompt = null;

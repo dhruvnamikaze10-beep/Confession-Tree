@@ -1,13 +1,13 @@
 // /api/confessions?tree=...          POST hang a confession
 // /api/confessions?tree=...&id=...   DELETE take one down (owner only)
-import { HttpError, LIMITS, OPTIONS, choice, code, randomCode, rateLimit, readTree, redis, requireOwner, route, text } from '../lib/store.js';
+import { HttpError, LIMITS, OPTIONS, choice, code, personName, randomCode, rateLimit, readTree, redis, requireOwner, route, text } from '../lib/store.js';
 
 export default route({
   async POST(req, body) {
     const id = code(req.query.tree);
     const confession = {
-      text: text(body.text, { max: LIMITS.text, required: true, label: 'Your confession' }),
-      from: text(body.from, { max: LIMITS.from, label: 'Your name' }).replace(/\n+/g, ' '),
+      text: text(body.text, { max: LIMITS.text, label: 'Your confession', blank: 'Write your confession.' }),
+      from: personName(body.from, { max: LIMITS.from, label: 'Your name', blank: 'Add your name.' }),
       shape: choice(body.shape, OPTIONS.shape, 'shape'),
       color: choice(body.color, OPTIONS.paint, 'color'),
       at: Date.now(),

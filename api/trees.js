@@ -1,12 +1,12 @@
 // /api/trees          POST create a tree
 // /api/trees?id=...   GET read it, PATCH stop or allow confessions, DELETE remove it
-import { LIMITS, OPTIONS, choice, code, hash, isOwner, pairs, randomCode, rateLimit, readTree, redis, requireOwner, route, text } from '../lib/store.js';
+import { LIMITS, OPTIONS, choice, code, hash, isOwner, pairs, personName, randomCode, rateLimit, readTree, redis, requireOwner, route, text } from '../lib/store.js';
 
 export default route({
   async POST(req, body) {
     const tree = {
-      name: text(body.name, { max: LIMITS.name, required: true, label: 'The name' }),
-      note: text(body.note, { max: LIMITS.note, label: 'The note' }),
+      name: personName(body.name, { max: LIMITS.name, label: 'Your name', blank: 'Add your name.' }),
+      note: text(body.note, { max: LIMITS.note, label: 'Your note', blank: 'Write a note for your visitors.' }),
       color: choice(body.color, OPTIONS.color, 'tree color'),
       topper: choice(body.topper, OPTIONS.topper, 'topper'),
       trim: choice(body.trim, OPTIONS.trim, 'decoration'),
@@ -26,7 +26,13 @@ export default route({
     const canRead = owner || tree.readers === 'everyone';
     const [flat] = await redis(['HGETALL', `tree:${id}:confessions`]);
     const confessions = pairs(flat)
-      .map(([cid, json]) => ({ id: cid, ...JSON.parse(json) }))
+      .flatMap(([cid, json]) => {
+        try {
+          return [{ id: cid, ...JSON.parse(json) }];
+        } catch {
+          return []; // one damaged entry shouldn't stop the whole tree from opening
+        }
+      })
       .sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
       // Visitors to a private tree get the ornaments only. The words never leave the server.
       .map((c) => (canRead ? { ...c, at: owner ? c.at : undefined } : { id: c.id, shape: c.shape, color: c.color }));

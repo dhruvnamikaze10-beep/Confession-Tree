@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   try {
     const tree = await readTree(code(req.query.id));
     title = `Hang a confession on ${tree.name}'s tree`;
-    about = tree.note || 'It stays anonymous unless you sign it.';
+    about = tree.note || 'Write it, sign it and hang it on the tree.';
   } catch (error) {
     if (error.status === 404) status = 404; // the page itself explains that the tree isn't there
     else console.error(error);

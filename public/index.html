@@ -56,6 +56,13 @@
     <nav><a href="#example">See an example</a><a id="nav-make" href="#" hidden>Make your own</a></nav>
   </header>
 
+  <!-- Shown until the scripts are running, so the page is never empty -->
+  <main id="boot" class="stage lone">
+    <div class="intro"><h1>Confession Tree</h1><p>Getting the tree ready</p>
+      <p class="slow">This is taking longer than usual. Check your internet connection, then refresh the page.</p>
+      <noscript><p>This site needs JavaScript. Turn it on in your browser settings, then refresh the page.</p></noscript></div>
+  </main>
+
   <!-- Home: make a tree -->
   <main id="home" class="stage" hidden>
     <div class="intro">
@@ -63,13 +70,15 @@
       <p>Send the link. Every confession someone hangs lights up more of the tree.</p>
     </div>
     <div class="picture" id="draft-tree" role="img" aria-label="Preview of your tree"></div>
-    <form class="tag" id="make" autocomplete="off">
+    <form class="tag" id="make" autocomplete="off" novalidate>
       <p class="inapp" id="make-inapp" hidden></p>
       <div class="pair">
         <div><label for="tree-name">Your name</label>
-        <input id="tree-name" maxlength="30" required placeholder="Shown on the tree"></div>
-        <div><label for="tree-note">Note to visitors <span>optional</span></label>
-        <input id="tree-note" maxlength="140" placeholder="What did you never say?"></div>
+        <input id="tree-name" maxlength="30" aria-describedby="tree-name-miss" placeholder="Shown on the tree">
+        <p class="miss" id="tree-name-miss" role="alert" hidden></p></div>
+        <div><label for="tree-note">Note to visitors</label>
+        <input id="tree-note" maxlength="140" aria-describedby="tree-note-miss" value="What did you never tell me?">
+        <p class="miss" id="tree-note-miss" role="alert" hidden></p></div>
       </div>
       <fieldset class="swatches" id="pick-color"><legend>Tree</legend><div></div></fieldset>
       <fieldset class="icons" id="pick-topper"><legend>Topper</legend><div></div></fieldset>
@@ -110,15 +119,16 @@
       <h2>How it works</h2>
       <div class="strand" id="steps">
         <div class="step"><div class="pic" id="step-tree"></div><h3>Decorate a tree</h3><p>Pick the color, topper and trimmings. No account needed.</p></div>
-        <div class="step"><div class="pic" id="step-hang"></div><h3>Share the link</h3><p>Friends choose an ornament and write a confession. It stays anonymous unless they sign it.</p></div>
+        <div class="step"><div class="pic" id="step-hang"></div><h3>Share the link</h3><p>Friends choose an ornament, write a confession and sign their name.</p></div>
         <div class="step"><div class="pic" id="step-read"></div><h3>Open each ornament</h3><p>Tap one to read it. Take down anything you don't want on your tree.</p></div>
       </div>
     </section>
     <section class="band">
-      <form id="unlock" class="unlock" autocomplete="off">
+      <form id="unlock" class="unlock" autocomplete="off" novalidate>
         <h2>Open your tree on this device</h2>
         <p>Paste the owner key you saved when you made it.</p>
-        <div><label class="sr" for="owner-key">Owner key</label><input id="owner-key" placeholder="Owner key" required><button class="secondary" type="submit">Open my tree</button></div>
+        <div><label class="sr" for="owner-key">Owner key</label><input id="owner-key" placeholder="Owner key" aria-describedby="owner-key-miss"><button class="secondary" type="submit">Open my tree</button></div>
+        <p class="miss" id="owner-key-miss" role="alert" hidden></p>
         <p class="error" id="unlock-error" role="alert" hidden></p>
       </form>
       <div id="install" class="unlock" hidden>
@@ -133,22 +143,24 @@
 <footer>
   <div>
     <p class="brand">Confession Tree</p>
-    <p>Confessions are anonymous unless the writer signs them. They are stored in this site's database, so leave out passwords, addresses and anything that could put someone at risk.</p>
+    <p>Every confession is signed. Names and confessions are stored in this site's database, so leave out passwords, addresses and anything that could put someone at risk.</p>
     <nav><a href="#">Make a tree</a><a href="#example">See an example</a></nav>
   </div>
 </footer>
 
 <!-- Hang a confession -->
 <dialog id="hang" aria-labelledby="hang-title">
-  <form class="tag" id="hang-form" autocomplete="off">
+  <form class="tag" id="hang-form" autocomplete="off" novalidate>
     <button class="close" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
     <div class="write">
       <h2 id="hang-title">Hang a confession</h2>
       <label class="sr" for="confession">Your confession</label>
-      <textarea id="confession" rows="7" maxlength="600" required placeholder="I never told you that..."></textarea>
+      <textarea id="confession" rows="7" maxlength="600" aria-describedby="confession-miss who-reads" placeholder="I never told you that..."></textarea>
+      <p class="miss" id="confession-miss" role="alert" hidden></p>
       <p class="hint"><span id="who-reads"></span><span id="count">0 / 600</span></p>
-      <label for="signed">Sign it <span>or leave blank to stay anonymous</span></label>
-      <input id="signed" maxlength="40">
+      <label for="signed">Your name</label>
+      <input id="signed" maxlength="40" autocomplete="name" aria-describedby="signed-miss" placeholder="Sign your confession">
+      <p class="miss" id="signed-miss" role="alert" hidden></p>
     </div>
     <div class="choose">
       <div class="branch" id="held"></div>
@@ -193,6 +205,7 @@
 </dialog>
 
 <div class="dock" id="dock" hidden></div>
+<p id="offline" role="alert" hidden>You're offline. Anything you've typed stays here until you're back.</p>
 <p id="toast" role="status"></p>
 
 <script src="art.js"></script>

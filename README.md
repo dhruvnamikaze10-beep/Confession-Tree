@@ -35,7 +35,7 @@ Open `public/index.html` in a browser or with Live Server. A yellow bar says it 
 ## Instagram
 
 - **Share to Instagram story** draws a story-sized picture in the browser. The person copies their link, shares or saves the picture, and adds Instagram's Link sticker themselves, because websites can't add it for them.
-- Owners can also share one confession. The writer's name is never in the picture, and writers are told that the owner can share.
+- Owners can also share one confession. The writer's name is never in the picture, and writers are told this before they send.
 - Links use `/t/ID` because Instagram can drop whatever follows a `#`. Old `#tree-ID` links still open.
 - If you move to another domain, change the two `confession-tree.vercel.app` addresses at the top of `public/index.html`.
 
@@ -43,7 +43,8 @@ Open `public/index.html` in a browser or with Live Server. A yellow bar says it 
 
 - The person making a tree chooses who can read it: only them, or anyone with the link. On a private tree, the server sends visitors the ornaments but never the words.
 - There are no accounts. The owner's browser keeps a key, and the owner can copy it to another device. A lost key can't be recovered.
-- Confessions carry no name unless the writer adds one. The site doesn't store who wrote them. For its one-minute spam limit it keeps a scrambled form of the sender's IP address.
+- Every confession needs a name. The site refuses blank names and names such as "anonymous", but it can't check that a name is real. For its one-minute spam limit it keeps a scrambled form of the sender's IP address.
+- On a private tree only the owner sees the names. On an open tree, anyone with the link does.
 - You run the database, so you can technically read everything in it.
 
 ## If someone reports a tree

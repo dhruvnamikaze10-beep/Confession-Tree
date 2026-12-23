@@ -97,7 +97,12 @@ button, .button { font: 700 16px/1.2 'Albert Sans', 'Segoe UI', system-ui, sans-
 .quiet:hover { border-color: var(--ink); }
 .danger { color: var(--berry); }
 button:disabled { opacity: .55; cursor: default; }
-.error { color: var(--berry); font-weight: 500; }
+.error { color: var(--berry); font-weight: 500; background: #ffe3e3; padding: 10px 14px; border-radius: 6px; }
+.miss { color: var(--berry); font-weight: 500; font-size: 15px; }
+[aria-invalid=true]:is(input, textarea) { border-color: var(--berry) !important; background: #fff3f3; }
+.slow { opacity: 0; animation: appear .3s 7s forwards; }
+@keyframes appear { to { opacity: 1; } }
+#offline { position: fixed; z-index: 6; inset: 0 0 auto; background: var(--ink); color: #fff; text-align: center; padding: 12px 16px; font-weight: 500; }
 .hint { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; color: var(--soft); }
 #count { flex: none; font-variant-numeric: tabular-nums; }
 
@@ -277,7 +282,6 @@ dialog::backdrop { background: #2b0209d9; }
   .write textarea { flex: none; height: 132px; min-height: 100px; }
   .send { position: sticky; bottom: 10px; }
   .send .primary { box-shadow: 0 4px 0 #c58a0c, 0 0 0 8px var(--paper); }
-  .send .error { background: var(--paper); }
   #story .tag { padding: 52px 20px 22px; }
   #story h2 { font-size: 30px; }
   .post { grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -296,4 +300,5 @@ dialog::backdrop { background: #2b0209d9; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .slow { opacity: 1; }
 }
