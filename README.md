@@ -23,6 +23,7 @@ If the site says it is not connected to its database, repeat steps 3 and 4.
 | `api/trees.js` | Create, read, pause and delete trees |
 | `api/confessions.js` | Hang and take down confessions |
 | `lib/store.js` | Database connection, limits and owner keys |
+| `vercel.json` | Runs the API in Singapore, the same region as the database |
 
 ## Try it on your computer
 
