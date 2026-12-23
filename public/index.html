@@ -53,7 +53,8 @@
 
   <header class="top">
     <a class="brand" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l8 10h-4l7 10H5l7-10H8z" fill="#43a478"/><path d="M16 2l8 10h-4l7 10H16z" fill="#1c7a54"/><path d="M14 22h4v7h-4z" fill="#fff6f1"/></svg>Confession Tree</a>
-    <nav><a href="#example">See an example</a><a id="nav-make" href="#" hidden>Make your own</a></nav>
+    <nav><a href="#example">See an example</a><a id="nav-make" href="#" hidden>Make your own</a>
+      <button type="button" id="music-button" aria-label="Play music" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><ellipse cx="6.200" cy="18" rx="2.900" ry="2.500"/><ellipse cx="17.200" cy="16" rx="2.900" ry="2.500"/></svg><span>Music</span></button></nav>
   </header>
 
   <!-- Shown until the scripts are running, so the page is never empty -->
@@ -204,6 +205,12 @@
   </div>
 </dialog>
 
+<section class="music" id="music" aria-label="Music" hidden>
+  <div class="track"><p><b id="music-title"></b><span id="music-artist"></span></p>
+    <button type="button" id="music-close" aria-label="Stop music"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div>
+  <div id="music-screen"></div>
+  <p id="music-note" role="status" hidden></p>
+</section>
 <div class="dock" id="dock" hidden></div>
 <p id="offline" role="alert" hidden>You're offline. Anything you've typed stays here until you're back.</p>
 <p id="toast" role="status"></p>
@@ -211,5 +218,6 @@
 <script src="art.js"></script>
 <script src="share.js"></script>
 <script src="app.js"></script>
+<script src="music.js"></script>
 </body>
 </html>

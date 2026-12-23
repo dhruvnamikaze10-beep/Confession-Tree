@@ -21,6 +21,7 @@ If the site says it is not connected to its database, repeat steps 3 and 4.
 | `public/art.js` | The drawings: trees, toppers and ornaments |
 | `public/app.js` | What happens when people click |
 | `public/share.js` | The Instagram story pictures |
+| `public/music.js` | The Music button. Change the song in its first lines |
 | `api/trees.js` | Create, read, pause and delete trees |
 | `api/confessions.js` | Hang and take down confessions |
 | `api/page.js` | Opens `/t/ID` links and puts the tree's name in the link preview |
@@ -38,6 +39,10 @@ Open `public/index.html` in a browser or with Live Server. A yellow bar says it 
 - Owners can also share one confession. The writer's name is never in the picture, and writers are told this before they send.
 - Links use `/t/ID` because Instagram can drop whatever follows a `#`. Old `#tree-ID` links still open.
 - If you move to another domain, change the two `confession-tree.vercel.app` addresses at the top of `public/index.html`.
+
+## Music
+
+The Music button plays a YouTube video in YouTube's own player. It starts only when someone taps it, because phones block sound that starts by itself, and the player stays visible because YouTube requires that. If the uploader removes the video or stops it playing on other sites, people see a message with a link instead. To change the song, edit the first lines of `public/music.js`.
 
 ## How privacy works
 
