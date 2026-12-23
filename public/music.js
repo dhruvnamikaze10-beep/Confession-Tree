@@ -1,100 +1,60 @@
-// The Music button. The song plays in YouTube's own player, which has to stay visible while it plays.
-// To change the song, change these three lines. The id is the part after "watch?v=" in the YouTube link.
-const SONG = {
-  id: '5Ttp5niQWv8',
-  title: 'Jingle Bell Rock',
-  artist: 'Bobby Helms',
-};
-
+// Background music. Browsers never let a page make sound by itself, so the song starts with the
+// visitor's first tap or key press anywhere. The Music button turns it off, and that choice is remembered.
+// To change the song, replace public/music.mp3 with music you have the right to use.
 {
+const song = document.getElementById('song');
 const button = document.getElementById('music-button');
-const card = document.getElementById('music');
-const screen = document.getElementById('music-screen');
-const note = document.getElementById('music-note');
-let player = null;
-let api = null;
-let slow = 0;
+const CHOICE = 'confession-tree:music';
+const remember = (value) => { try { localStorage.setItem(CHOICE, value); } catch { /* it just won't be remembered */ } };
+let wanted = true;
+try { wanted = localStorage.getItem(CHOICE) !== 'off'; } catch { /* start with music on */ }
 
-const say = (text, link) => {
-  note.textContent = text;
-  if (link) {
-    const a = document.createElement('a');
-    Object.assign(a, { href: `https://www.youtube.com/watch?v=${SONG.id}`, target: '_blank', rel: 'noopener', textContent: 'Open it on YouTube' });
-    note.append(' ', a);
-  }
-  note.hidden = !text;
-};
-
-// YouTube's script is only loaded when someone asks for music.
-const loadAPI = () => (api ??= new Promise((done, fail) => {
-  if (window.YT?.Player) return done();
-  const script = document.createElement('script');
-  const giveUp = () => { api = null; script.remove(); fail(new Error('YouTube did not load')); };
-  script.src = 'https://www.youtube.com/iframe_api';
-  script.onerror = giveUp;
-  const timer = setTimeout(giveUp, 12000);
-  window.onYouTubeIframeAPIReady = () => { clearTimeout(timer); done(); };
-  document.head.append(script);
-}));
-
-function stop() {
-  clearTimeout(slow);
-  player?.destroy?.();
-  player = null;
-  screen.replaceChildren();
-  card.hidden = true;
-  button.setAttribute('aria-pressed', 'false');
-  button.setAttribute('aria-label', 'Play music');
+function show() {
+  const on = !song.paused;
+  button.setAttribute('aria-pressed', String(on));
+  button.setAttribute('aria-label', on ? 'Turn music off' : 'Turn music on');
 }
 
-const failed = () => { clearTimeout(slow); player?.destroy?.(); player = null; screen.hidden = true; say("The song can't play here right now.", true); };
+function tell(text) {
+  const box = document.getElementById('toast');
+  box.textContent = text;
+  box.classList.add('on');
+  setTimeout(() => box.classList.remove('on'), 3500);
+}
 
-async function play() {
-  // On a phone the player sits in the page under the header, so it never covers the tree or a form.
-  if (matchMedia('(max-width: 860px)').matches) document.querySelector('.top').after(card);
-  else document.body.append(card);
-  card.hidden = false;
-  screen.hidden = false;
-  button.setAttribute('aria-pressed', 'true');
-  button.setAttribute('aria-label', 'Stop music');
-  if ('preview' in document.documentElement.dataset) {
-    screen.hidden = true;
-    return say('Music plays on the live site.', true);
-  }
-  say('Loading the song');
+async function start(asked) {
+  song.volume = 0.7;
   try {
-    await loadAPI();
-  } catch {
-    if (!card.hidden) failed();
-    return;
+    await song.play();
+    stopWaiting();
+  } catch (error) {
+    // Before the first tap this is normal. After pressing the button, say what happened.
+    if (asked && error.name !== 'AbortError') tell("The music couldn't start. Check your connection and try again.");
   }
-  if (card.hidden || player) return; // closed, or pressed twice, while it was loading
-  const spot = document.createElement('div');
-  screen.replaceChildren(spot);
-  player = new window.YT.Player(spot, {
-    width: '100%',
-    height: '100%',
-    videoId: SONG.id,
-    host: 'https://www.youtube-nocookie.com',
-    playerVars: { autoplay: 1, playsinline: 1, rel: 0, origin: location.origin },
-    events: {
-      onReady: ({ target }) => {
-        target.setVolume(60);
-        target.playVideo();
-        // Many phones only start sound from a tap on the video itself.
-        slow = setTimeout(() => { if (player && ![1, 3].includes(target.getPlayerState())) say('Tap the video to start the song.'); }, 2500);
-      },
-      onStateChange: ({ data, target }) => {
-        if (data === 1) say('');
-        if (data === 0) target.playVideo(); // start again when it ends
-      },
-      onError: failed,
-    },
-  });
+  show();
 }
 
-document.getElementById('music-title').textContent = SONG.title;
-document.getElementById('music-artist').textContent = SONG.artist;
-button.addEventListener('click', () => (card.hidden ? play() : stop()));
-document.getElementById('music-close').addEventListener('click', () => { stop(); button.focus(); });
+// Any first tap, click or key starts it. The Music button has its own handler below.
+const GESTURES = ['pointerup', 'touchend', 'click', 'keydown'];
+const firstTouch = (e) => { if (wanted && song.paused && !button.contains(e.target)) start(false); };
+const stopWaiting = () => GESTURES.forEach((g) => removeEventListener(g, firstTouch, true));
+GESTURES.forEach((g) => addEventListener(g, firstTouch, true));
+
+button.addEventListener('click', () => {
+  wanted = song.paused;
+  remember(wanted ? 'on' : 'off');
+  if (wanted) start(true); else { song.pause(); stopWaiting(); show(); }
+});
+
+// Quiet while the page is out of sight, back when they return.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) song.pause(); else if (wanted && song.currentTime > 0) start(false);
+  show();
+});
+addEventListener('pagehide', () => song.pause());
+song.addEventListener('play', show);
+song.addEventListener('pause', show);
+
+show();
+if (wanted) start(false); // works straight away for some returning visitors
 }

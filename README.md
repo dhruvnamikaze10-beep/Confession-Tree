@@ -21,7 +21,7 @@ If the site says it is not connected to its database, repeat steps 3 and 4.
 | `public/art.js` | The drawings: trees, toppers and ornaments |
 | `public/app.js` | What happens when people click |
 | `public/share.js` | The Instagram story pictures |
-| `public/music.js` | The Music button. Change the song in its first lines |
+| `public/music.js`, `public/music.mp3` | The background music and its button |
 | `api/trees.js` | Create, read, pause and delete trees |
 | `api/confessions.js` | Hang and take down confessions |
 | `api/page.js` | Opens `/t/ID` links and puts the tree's name in the link preview |
@@ -42,7 +42,9 @@ Open `public/index.html` in a browser or with Live Server. A yellow bar says it 
 
 ## Music
 
-The Music button plays a YouTube video in YouTube's own player. It starts only when someone taps it, because phones block sound that starts by itself, and the player stays visible because YouTube requires that. If the uploader removes the video or stops it playing on other sites, people see a message with a link instead. To change the song, edit the first lines of `public/music.js`.
+The background song is an instrumental of "Jingle Bells" (James Lord Pierpont, 1857, public domain), arranged and recorded for this site with the FluidR3 GM instruments by Frank Wen (MIT licence). It starts with a visitor's first tap, because browsers block sound before that. The Music button turns it off and the site remembers the choice.
+
+To change it, replace `public/music.mp3`. Use only music you have the right to put on a public site. A song from YouTube or Spotify needs a licence from its owners, and YouTube doesn't allow its videos to play hidden in the background.
 
 ## How privacy works
 
