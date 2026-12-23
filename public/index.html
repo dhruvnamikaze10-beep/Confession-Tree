@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Confession Tree</title>
+<meta name="description" content="Decorate your own Christmas tree, share the link, and let people hang confessions on it.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5e0a1c">
+<meta property="og:title" content="Confession Tree">
+<meta property="og:description" content="Hang a confession on someone's Christmas tree, or grow your own.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a3152b'/%3E%3Cpath d='M16 4l7 9h-4l6 8H7l6-8H9z' fill='%2343a478'/%3E%3Cpath d='M14 21h4v6h-4z' fill='%23fff6f1'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;700&family=Sansita+Swashed:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<p class="notice" id="preview-notice" hidden>Preview. Trees are saved only in this browser, so links won't open for anyone else yet.</p>
+
+<div class="scene">
+  <svg class="hills" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a5c" stop-opacity="0"/><stop offset="1" stop-color="#ff8a66" stop-opacity=".75"/></linearGradient>
+      <symbol id="pine" viewBox="0 0 60 90" overflow="visible"><path d="M27 74h6v14h-6z" fill="#4a0714"/><path d="M30 2L48 34H40L54 58H46L60 80H0L14 58H6L20 34H12Z"/><path d="M30 2L48 34H40L54 58H46L60 80H30Z" fill="#2b0209" opacity=".32"/><path d="M30 2L39 18Q32 14 28 20Q25 15 21 18ZM14 58L20 34Q27 44 32 36Q24 50 14 58ZM0 80L14 58Q22 72 32 62Q18 78 0 80Z" fill="#ffe9ea" opacity=".85"/></symbol>
+      <symbol id="house" viewBox="0 0 110 100" overflow="visible"><path d="M12 48H72V98H12Z" fill="#8c1228"/><path d="M72 48L98 48V94L72 98Z" fill="#5c0816"/><path d="M42 12L2 54H12L42 24L72 56L104 52L84 12Z" fill="#fff1ef"/><path d="M42 12H84L104 52L72 56Z" fill="#eab8bf"/><path d="M64 4h12v18h-12z" fill="#5c0816"/><path d="M61 1h18v6h-18z" fill="#fff1ef"/><path d="M22 60h14v16H22zM48 60h14v16H48z" fill="#ffc933"/><path d="M29 60v16M22 68h14M55 60v16M48 68h14" stroke="#8c1228" stroke-width="2"/><path d="M80 60h10v14H80z" fill="#ffb01f"/></symbol>
+    </defs>
+    <path d="M0 60H1440V420H0Z" fill="url(#dusk)"/>
+    <path d="M0 300L150 214L236 250L420 120L520 184L590 160L760 262L930 190L1040 236L1210 128L1330 206L1440 160V560H0Z" fill="#8a1530"/>
+    <path d="M420 120L520 184L590 160L760 262L700 300L560 250L470 270ZM1210 128L1330 206L1440 160V260L1300 270ZM150 214L236 250L300 206L280 300Z" fill="#6d0c22"/>
+    <path d="M420 120L372 154L404 164L424 150L448 172L462 147ZM1210 128L1168 158L1196 166L1214 152L1236 172L1250 154Z" fill="#ffd3d3"/>
+    <path d="M0 330Q210 236 440 300T860 286T1200 300T1440 250V560H0Z" fill="#b3263f"/>
+    <g fill="#6d0c22"><use href="#pine" x="30" y="232" width="58" height="88"/><use href="#pine" x="84" y="246" width="44" height="66"/><use href="#pine" x="300" y="204" width="62" height="92"/><use href="#pine" x="362" y="226" width="46" height="70"/><use href="#pine" x="560" y="232" width="52" height="78"/><use href="#pine" x="612" y="244" width="42" height="62"/><use href="#pine" x="1010" y="204" width="60" height="90"/><use href="#pine" x="1066" y="226" width="46" height="68"/><use href="#pine" x="1300" y="196" width="66" height="98"/><use href="#pine" x="1366" y="212" width="48" height="72"/></g>
+    <path d="M0 372Q260 270 560 352T1060 334T1440 300V560H0Z" fill="#f3a3ad"/><path d="M0 382Q260 280 560 362T1060 344T1440 310V560H0Z" fill="#e88c9b"/>
+    <use href="#house" x="176" y="232" width="116" height="106"/><use href="#house" x="86" y="268" width="84" height="77"/>
+    <use href="#house" x="1150" y="230" width="122" height="111"/><use href="#house" x="1290" y="238" width="86" height="78"/>
+    <g class="church"><path d="M664 262h50v100h-50z" fill="#8c1228"/><path d="M700 262h14v100h-14z" fill="#5c0816"/><path d="M689 196l33 70h-66z" fill="#fff1ef"/><path d="M689 196l33 70h-22z" fill="#eab8bf"/><path d="M714 304h84v56h-84z" fill="#8c1228"/><path d="M704 306l20-28h66l20 28z" fill="#fff1ef"/><path d="M689 176v20M682 184h14" stroke="#ffc933" stroke-width="4"/><path d="M680 284a8 8 0 0 1 16 0v18h-16zM730 322a7 7 0 0 1 14 0v18h-14zM760 322a7 7 0 0 1 14 0v18h-14z" fill="#ffc933"/></g>
+    <path d="M250 262Q440 330 676 276M702 276Q930 344 1184 258" fill="none" stroke="#5c0816" stroke-width="2"/>
+    <g id="bunting"></g>
+    <path d="M0 440Q320 336 700 414T1440 376V560H0Z" fill="#fff8f5"/><path d="M0 452Q320 348 700 426T1440 388V560H0Z" fill="#ffe9ea"/>
+    <path d="M0 512Q300 440 640 506Q980 556 1440 470V560H0Z" fill="#ffdadd"/>
+  </svg>
+  <canvas id="snowfall" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <a class="brand" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l8 10h-4l7 10H5l7-10H8z" fill="#43a478"/><path d="M16 2l8 10h-4l7 10H16z" fill="#1c7a54"/><path d="M14 22h4v7h-4z" fill="#fff6f1"/></svg>Confession Tree</a>
+    <nav><a href="#example">See an example</a><a id="nav-make" href="#" hidden>Make your own</a></nav>
+  </header>
+
+  <!-- Home: make a tree -->
+  <main id="home" class="stage" hidden>
+    <div class="intro">
+      <h1>Make your confession tree</h1>
+      <p>Send the link. Every confession someone hangs lights up more of the tree.</p>
+    </div>
+    <div class="picture" id="draft-tree" role="img" aria-label="Preview of your tree"></div>
+    <form class="tag" id="make" autocomplete="off">
+      <div class="pair">
+        <div><label for="tree-name">Your name</label>
+        <input id="tree-name" maxlength="30" required placeholder="Shown on the tree"></div>
+        <div><label for="tree-note">Note to visitors <span>optional</span></label>
+        <input id="tree-note" maxlength="140" placeholder="What did you never say?"></div>
+      </div>
+      <fieldset class="swatches" id="pick-color"><legend>Tree</legend><div></div></fieldset>
+      <fieldset class="icons" id="pick-topper"><legend>Topper</legend><div></div></fieldset>
+      <fieldset class="pills" id="pick-trim"><legend>Wrapped in</legend><div></div></fieldset>
+      <fieldset class="pills" id="pick-readers"><legend>Who can read</legend><div></div></fieldset>
+      <p class="error" id="make-error" role="alert" hidden></p>
+      <div class="row go"><button class="primary" type="submit">Create my tree</button><button class="quiet" type="button" id="shuffle">Surprise me</button></div>
+    </form>
+  </main>
+
+  <!-- One tree -->
+  <main id="tree" class="stage" hidden>
+    <div class="intro">
+      <h1 id="tree-title"></h1>
+      <p id="tree-message"></p>
+    </div>
+    <div class="picture" id="live-tree"></div>
+    <div class="actions" id="actions"></div>
+  </main>
+
+  <main id="message" class="stage lone" hidden>
+    <div class="intro"><h1 id="message-title"></h1><p id="message-text"></p><p><a class="button primary" id="message-link" href="#">Make a tree</a></p></div>
+  </main>
+</div>
+
+<div class="snow">
+  <section id="reading" class="band" hidden>
+    <h2 id="reading-title"></h2>
+    <div class="strand" id="notes"></div>
+  </section>
+
+  <div id="home-more" hidden>
+    <section id="mine" hidden>
+      <h2 class="band">Your trees</h2>
+      <div class="forest" id="forest"></div>
+    </section>
+    <section class="band">
+      <h2>How it works</h2>
+      <div class="strand" id="steps">
+        <div class="step"><div class="pic" id="step-tree"></div><h3>Decorate a tree</h3><p>Pick the color, topper and trimmings. No account needed.</p></div>
+        <div class="step"><div class="pic" id="step-hang"></div><h3>Share the link</h3><p>Friends choose an ornament and write a confession. It stays anonymous unless they sign it.</p></div>
+        <div class="step"><div class="pic" id="step-read"></div><h3>Open each ornament</h3><p>Tap one to read it. Take down anything you don't want on your tree.</p></div>
+      </div>
+    </section>
+    <section class="band">
+      <form id="unlock" class="unlock" autocomplete="off">
+        <h2>Open your tree on this device</h2>
+        <p>Paste the owner key you saved when you made it.</p>
+        <div><label class="sr" for="owner-key">Owner key</label><input id="owner-key" placeholder="Owner key" required><button class="secondary" type="submit">Open my tree</button></div>
+        <p class="error" id="unlock-error" role="alert" hidden></p>
+      </form>
+    </section>
+  </div>
+</div>
+
+<footer>
+  <div>
+    <p class="brand">Confession Tree</p>
+    <p>Confessions are anonymous unless the writer signs them. They are stored in this site's database, so leave out passwords, addresses and anything that could put someone at risk.</p>
+    <nav><a href="#">Make a tree</a><a href="#example">See an example</a></nav>
+  </div>
+</footer>
+
+<!-- Hang a confession -->
+<dialog id="hang" aria-labelledby="hang-title">
+  <form class="tag" id="hang-form" autocomplete="off">
+    <button class="close" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+    <div class="write">
+      <h2 id="hang-title">Hang a confession</h2>
+      <label class="sr" for="confession">Your confession</label>
+      <textarea id="confession" rows="7" maxlength="600" required placeholder="I never told you that..."></textarea>
+      <p class="hint"><span id="who-reads"></span><span id="count">0 / 600</span></p>
+      <label for="signed">Sign it <span>or leave blank to stay anonymous</span></label>
+      <input id="signed" maxlength="40">
+    </div>
+    <div class="choose">
+      <div class="branch" id="held"></div>
+      <fieldset class="icons" id="pick-shape"><legend class="sr">Ornament</legend><div></div></fieldset>
+      <fieldset class="swatches" id="pick-paint"><legend class="sr">Color</legend><div></div></fieldset>
+    </div>
+    <div class="send"><p class="error" id="hang-error" role="alert" hidden></p><button class="primary" type="submit">Hang it on the tree</button></div>
+  </form>
+</dialog>
+
+<!-- Read a confession -->
+<dialog id="read" aria-labelledby="read-from">
+  <div class="hanger">
+    <div class="held" id="read-held"></div>
+    <div class="tag">
+      <button class="close" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+      <p class="words" id="read-text"></p>
+      <p class="from" id="read-from"></p>
+      <p class="error" id="read-error" role="alert" hidden></p>
+      <div class="row" id="read-actions"></div>
+    </div>
+  </div>
+</dialog>
+
+<p id="toast" role="status"></p>
+
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
