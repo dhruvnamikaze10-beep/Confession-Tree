@@ -20,14 +20,24 @@ If the site says it is not connected to its database, repeat steps 3 and 4.
 | `public/style.css` | Colors, fonts and layout. The main colors are at the top |
 | `public/art.js` | The drawings: trees, toppers and ornaments |
 | `public/app.js` | What happens when people click |
+| `public/share.js` | The Instagram story pictures |
 | `api/trees.js` | Create, read, pause and delete trees |
 | `api/confessions.js` | Hang and take down confessions |
+| `api/page.js` | Opens `/t/ID` links and puts the tree's name in the link preview |
 | `lib/store.js` | Database connection, limits and owner keys |
-| `vercel.json` | Runs the API in Singapore, the same region as the database |
+| `vercel.json` | Runs the API in Singapore, the same region as the database, and sends `/t/ID` links to `api/page.js` |
+| `public/preview.jpg`, `public/icon-*.png` | The picture under shared links, and the home screen icons |
 
 ## Try it on your computer
 
 Open `public/index.html` in a browser or with Live Server. A yellow bar says it is a preview: trees are saved only in that browser. To run it with the real database, use `npx vercel env pull .env.local` and then `npx vercel dev`.
+
+## Instagram
+
+- **Share to Instagram story** draws a story-sized picture in the browser. The person copies their link, shares or saves the picture, and adds Instagram's Link sticker themselves, because websites can't add it for them.
+- Owners can also share one confession. The writer's name is never in the picture, and writers are told that the owner can share.
+- Links use `/t/ID` because Instagram can drop whatever follows a `#`. Old `#tree-ID` links still open.
+- If you move to another domain, change the two `confession-tree.vercel.app` addresses at the top of `public/index.html`.
 
 ## How privacy works
 
@@ -38,7 +48,7 @@ Open `public/index.html` in a browser or with Live Server. A yellow bar says it 
 
 ## If someone reports a tree
 
-The code in the link after `#tree-` is the tree's ID. In the Upstash Data Browser, delete `tree:ID` and `tree:ID:confessions`.
+The code in the link after `/t/` is the tree's ID. In the Upstash Data Browser, delete `tree:ID` and `tree:ID:confessions`.
 
 ## Limits you can change
 

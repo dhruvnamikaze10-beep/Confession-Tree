@@ -229,9 +229,11 @@ function present(x, y, w, h, c, ribbon) {
     <path d="M${w / 2} ${-h - 9}c-26 0-28-24-12-22c7 1 11 12 12 22c1-10 5-21 12-22c16-2 14 22-12 22Z" fill="${r.base}" stroke="${r.shade}" stroke-width="2"/></g>`;
 }
 
+const signSize = (text) => Math.max(17, Math.min(31, 600 / text.length));
+
 // A paper ribbon at the foot of the tree with the owner's name on it.
 function nameRibbon(text) {
-  const size = Math.max(17, Math.min(31, 600 / text.length));
+  const size = signSize(text);
   const w = Math.max(150, text.length * size * 0.5 + 52), x = CX - w / 2;
   return `<path d="M${n1(x - 26)} 736H${n1(x + 14)}V778H${n1(x - 26)}L${n1(x - 12)} 757Z" fill="#7a0d1f"/><path d="M${n1(x + w + 26)} 736H${n1(x + w - 14)}V778H${n1(x + w + 26)}L${n1(x + w + 12)} 757Z" fill="#5c0816"/>
     <rect x="${n1(x)}" y="726" width="${n1(w)}" height="44" fill="#c9203a"/><path d="M${n1(x + 5)} 731.500H${n1(x + w - 5)}M${n1(x + 5)} 764.500H${n1(x + w - 5)}" stroke="#ff9fb4" stroke-width="1.500" stroke-dasharray="5 4"/>

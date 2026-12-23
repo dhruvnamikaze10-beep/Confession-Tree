@@ -105,6 +105,9 @@ let exampleData = {
 const example = localStore(() => exampleData, (d) => { exampleData = d; });
 const sample = localStore(() => disk.read(SAMPLE, {}), (d) => disk.write(SAMPLE, d));
 
+// Instagram, Messenger, Facebook and TikTok open links in a small browser of their own.
+const inApp = [['Instagram', /Instagram/i], ['Messenger', /Messenger/i], ['Facebook', /FBAN|FBAV|FB_IAB/], ['TikTok', /TikTok|musical_ly|Bytedance/i]].find(([, test]) => test.test(navigator.userAgent))?.[0];
+
 let preview = 'preview' in document.documentElement.dataset || location.protocol === 'file:';
 const store = (id) => (id === 'example' ? example : preview ? sample : server);
 
@@ -161,13 +164,36 @@ function paintShapes() {
 }
 
 // ---------- which page is showing ----------
-const treeURL = (id) => `${location.origin}${location.pathname}#tree-${id}`;
+// Shared links are real addresses (/t/ID), because Instagram can drop whatever follows a # in a link.
+// The preview on claude.ai has no server to answer those, so it keeps #tree-ID. Old # links still open.
+const byPath = () => !preview;
+const treeURL = (id) => (byPath() ? `${location.origin}/t/${id}` : `${location.origin}${location.pathname}#tree-${id}`);
+const shownId = () => {
+  const hash = location.hash.slice(1);
+  if (hash === 'example') return 'example';
+  return (byPath() && /^\/t\/([a-z0-9]{6,20})\/?$/.exec(location.pathname)?.[1]) || /^tree-([a-z0-9]{6,20})$/.exec(hash)?.[1] || '';
+};
+function visit(id) {
+  if (byPath()) {
+    history.pushState(null, '', id === 'example' ? '/#example' : id ? `/t/${id}` : '/');
+    go();
+  } else {
+    const hash = id && id !== 'example' ? `tree-${id}` : id;
+    if (location.hash.slice(1) === hash) go(); else location.hash = hash;
+  }
+}
+addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[href^="#"], a[data-tree]');
+  if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  visit(a.dataset.tree ?? a.getAttribute('href').slice(1));
+});
 
 function show(name) {
   for (const id of ['home', 'tree', 'message']) $(`#${id}`).hidden = id !== name;
   $('#home-more').hidden = name !== 'home';
   $('#nav-make').hidden = name === 'home';
-  if (name !== 'tree') $('#reading').hidden = true;
+  if (name !== 'tree') { $('#reading').hidden = true; setDock([]); }
 }
 
 function message(title, text, link = 'Make a tree', onclick = null) {
@@ -182,8 +208,8 @@ function message(title, text, link = 'Make a tree', onclick = null) {
 
 async function go() {
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
-  const hash = location.hash.slice(1);
-  const id = hash === 'example' ? 'example' : /^tree-([a-z0-9]{6,20})$/.exec(hash)?.[1];
+  const id = shownId();
+  if (byPath() && location.hash.startsWith('#tree-') && id) history.replaceState(null, '', `/t/${id}`);
   scrollTo(0, 0);
   if (!id) {
     view = null;
@@ -239,7 +265,9 @@ function drawTree() {
   $('#live-tree').style.setProperty('--glow', Math.min(1, total / 12));
   view.newest = null;
 
-  $('#actions').replaceChildren(...(isOwner() ? ownerPanel(tree, total) : visitorPanel(tree, total)), ...(pages > 1 ? [pager(start, end, total, pages)] : []));
+  const panel = isOwner() ? ownerPanel(tree, total) : visitorPanel(tree, total);
+  $('#actions').replaceChildren(...panel, ...(pages > 1 ? [pager(start, end, total, pages)] : []));
+  dockFor(tree);
   drawNotes(tree, confessions);
 }
 
@@ -254,8 +282,8 @@ function pager(start, end, total, pages) {
 function visitorPanel(tree, total) {
   const out = [];
   if (tree.paused) out.push(el('p', { textContent: `${tree.name} isn't taking new confessions right now.` }));
-  else out.push(el('button', { type: 'button', className: 'primary big', textContent: 'Hang a confession', onclick: openHang }));
-  const who = tree.readers === 'everyone' ? 'Tap an ornament to read it.' : `Only ${tree.name} can read them.`;
+  else out.push(el('button', { type: 'button', className: 'primary big', id: 'main-action', textContent: 'Hang a confession', onclick: openHang }));
+  const who = tree.readers === 'everyone' ? 'Tap an ornament to read it.' : `Only ${tree.name} can open them.`;
   out.push(el('p', { textContent: total ? `${plural(total, 'confession')} on this tree. ${who}` : 'This tree is still dark. Your confession would light it.' }));
   if (view.data.owner) out.push(el('button', { type: 'button', className: 'quiet', textContent: 'Back to your view', onclick: () => { view.asVisitor = false; drawTree(); } }));
   return out;
@@ -293,18 +321,23 @@ function ownerPanel(tree, total) {
   del.onclick = twice(del, 'Delete it and every confession?', act(async () => {
     await store(tree.id).remove(tree.id, view.key);
     forget(tree.id);
-    location.hash = '';
+    visit('');
     toast('Your tree was deleted.');
   }));
-  box.append(
+  const story = el('button', { type: 'button', className: 'primary', id: 'main-action', textContent: 'Share to Instagram story', onclick: () => openStory() });
+  const send = navigator.share && !preview ? el('button', { type: 'button', className: 'quiet', textContent: 'Send link to friends', onclick: () => sendLink(tree) }) : null;
+  box.append(...[
     el('h2', { textContent: total ? plural(total, 'confession') : 'No confessions yet' }),
     el('p', { textContent: total ? 'Tap an ornament to read it.' : 'Your tree stays dark until the first one. Send your link to light it.' }),
+    story,
     preview
       ? el('p', { className: 'small', textContent: 'Your share link appears here once the site is online. For now, use "See it as a visitor" to hang a confession yourself.' })
       : copyField('share-link', 'Share link', treeURL(tree.id)),
+    send,
+    inApp ? el('p', { className: 'inapp', textContent: `You're in ${inApp}'s browser, which may forget this tree. Save your owner key before you close it.` }) : null,
     copyField('own-key', 'Owner key', `${tree.id}-${view.key}`, 'Save this. It is the only way to open your tree on another device, and anyone who has it can read everything.'),
     el('div', { className: 'row' }, el('button', { type: 'button', className: 'quiet', textContent: 'See it as a visitor', onclick: () => { view.asVisitor = true; drawTree(); } }), pause, del),
-    error);
+    error].filter(Boolean));
   return [box];
 }
 
@@ -379,7 +412,7 @@ function openHang() {
   }
   paintShapes();
   $('#hang-title').textContent = `Confess to ${tree.name}`;
-  $('#who-reads').textContent = tree.readers === 'everyone' ? 'Anyone with the link can read this.' : `Only ${tree.name} can read this.`;
+  $('#who-reads').textContent = tree.readers === 'everyone' ? 'Anyone with the link can read this.' : `Only ${tree.name} can open this, but they can choose to share it.`;
   $('#hang-error').hidden = true;
   countWords();
   hangBox.showModal();
@@ -406,6 +439,7 @@ $('#hang-form').addEventListener('submit', async (e) => {
       await load();
       $('#live-tree').scrollIntoView({ block: 'nearest' });
     }
+    navigator.vibrate?.([25, 40, 25]);
     toast(`Your confession is on ${at.data.tree.name}'s tree.`);
   } catch (err) {
     error.textContent = err.message;
@@ -415,13 +449,17 @@ $('#hang-form').addEventListener('submit', async (e) => {
 });
 
 // ---------- read a confession ----------
+let readAt = 0;
 function openRead(i) {
   const { tree, confessions } = view.data;
   const c = confessions[i];
   if (!c) return;
   const readable = canRead();
+  if (readBox.open && i !== readAt && !calm.matches) $('.hanger').animate([{ transform: `translateX(${i > readAt ? 70 : -70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  readAt = i;
+  $('#read-count').textContent = readable && confessions.length > 1 ? `${i + 1} of ${confessions.length}` : '';
   $('#read-held').innerHTML = ornamentIcon(c.shape, c.color);
-  $('#read-text').textContent = readable ? c.text : `Only ${tree.name} can read this one.`;
+  $('#read-text').textContent = readable ? c.text : `Only ${tree.name} can open this one.`;
   const day = readable && c.at ? new Date(c.at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : '';
   $('#read-from').textContent = readable ? [signature(c), day].filter(Boolean).join(', ') : 'Sealed confession';
   $('#read-error').hidden = true;
@@ -442,10 +480,107 @@ function openRead(i) {
         del.disabled = false;
       }
     });
-    buttons.push(del);
+    buttons.push(del, el('button', { type: 'button', className: 'primary wide', textContent: 'Share to Instagram story', onclick: () => openStory(c) }));
   }
   $('#read-actions').replaceChildren(...buttons);
   if (!readBox.open) readBox.showModal();
+}
+
+// Swipe left and right to move between confessions.
+let touch = null;
+readBox.addEventListener('touchstart', (e) => { touch = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+readBox.addEventListener('touchend', (e) => {
+  if (!touch || !canRead()) return;
+  const dx = e.changedTouches[0].clientX - touch[0], dy = e.changedTouches[0].clientY - touch[1];
+  touch = null;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) openRead(readAt + (dx < 0 ? 1 : -1));
+}, { passive: true });
+
+// ---------- share to a story ----------
+const storyBox = $('#story');
+let picture = null;
+
+async function openStory(confession) {
+  const { tree, confessions } = view.data;
+  const link = preview ? 'https://confession-tree.vercel.app' : treeURL(tree.id);
+  const job = {};
+  picture = job;
+  $('#story-title').textContent = confession ? 'Share this confession' : 'Share to your story';
+  $('#story-note').textContent = confession ? "The writer's name is left out of the picture, even if they signed it." : '';
+  $('#story-link').hidden = preview;
+  $('#story-error').hidden = true;
+  $('#story-picture').hidden = true;
+  $('#story-wait').hidden = false;
+  $('#story-send').disabled = true;
+  $('#story-send').textContent = 'Share picture';
+  $('#story-how').textContent = 'Share the picture, choose Instagram, then Story.';
+  $('#story-copy').textContent = 'Copy link';
+  $('#story-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(link); $('#story-copy').textContent = 'Copied'; } catch { showStoryError(`Your link is ${link}`); }
+  };
+  if (readBox.open) readBox.close();
+  storyBox.showModal();
+  storyBox.scrollTop = 0;
+  try {
+    const made = confession ? await confessionStory(confession, link) : await treeStory(tree, confessions, link);
+    if (picture !== job) return;
+    job.file = made.file;
+    $('#story-picture').src = made.src;
+    $('#story-picture').hidden = false;
+    $('#story-wait').hidden = true;
+    let canShare = false;
+    try { canShare = !preview && Boolean(navigator.canShare?.({ files: [made.file] })); } catch { /* not supported */ }
+    if (canShare) {
+      $('#story-send').hidden = false;
+      $('#story-send').onclick = sharePicture;
+    } else if (inApp || preview) {
+      // Browsers inside other apps can't save files, but holding a picture always works.
+      $('#story-send').hidden = true;
+      $('#story-how').textContent = 'Press and hold the picture, save it, then add it to your story.';
+    } else {
+      $('#story-send').hidden = false;
+      $('#story-send').textContent = 'Save picture';
+      $('#story-how').textContent = 'Save the picture, then add it to your story.';
+      $('#story-send').onclick = () => { el('a', { href: made.src, download: made.file.name }).click(); };
+    }
+    $('#story-send').disabled = false;
+  } catch (error) {
+    if (picture !== job) return;
+    $('#story-wait').hidden = true;
+    showStoryError(error.message);
+  }
+}
+const showStoryError = (text) => { $('#story-error').textContent = text; $('#story-error').hidden = false; };
+async function sharePicture() {
+  try {
+    await navigator.share({ files: [picture.file] });
+  } catch (error) {
+    if (error.name !== 'AbortError') showStoryError('Sharing was blocked here. Press and hold the picture to save it instead.');
+  }
+}
+async function sendLink(tree) {
+  try {
+    await navigator.share({ title: `${tree.name}'s confession tree`, text: 'Hang a confession on my Christmas tree. It can be anonymous.', url: treeURL(tree.id) });
+  } catch (error) {
+    if (error.name !== 'AbortError') toast('Sharing was blocked here. Copy the link instead.');
+  }
+}
+
+// ---------- the button that stays at the bottom of a phone screen ----------
+let mainSeen = null;
+function setDock(buttons) {
+  $('#dock').replaceChildren(...buttons);
+  mainSeen?.disconnect();
+  $('#dock').hidden = true;
+  document.body.classList.toggle('docked', buttons.length > 0);
+  const main = $('#main-action');
+  if (!buttons.length || !main) return;
+  mainSeen = new IntersectionObserver(([entry]) => { $('#dock').hidden = entry.isIntersecting; });
+  mainSeen.observe(main);
+}
+function dockFor(tree) {
+  if (isOwner()) setDock([el('button', { type: 'button', className: 'primary', textContent: 'Share to Instagram story', onclick: () => openStory() })]);
+  else setDock(tree.paused ? [] : [el('button', { type: 'button', className: 'primary', textContent: 'Hang a confession', onclick: openHang })]);
 }
 
 const ornFrom = (e) => e.target.closest?.('.orn');
@@ -454,7 +589,7 @@ $('#live-tree').addEventListener('keydown', (e) => {
   const o = ornFrom(e);
   if (o && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openRead(+o.dataset.i); }
 });
-for (const box of [hangBox, readBox]) {
+for (const box of [hangBox, readBox, storyBox]) {
   box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
 }
 
@@ -465,7 +600,9 @@ function drawMine() {
   $('#forest').replaceChildren(...list.map((t) => {
     const pic = el('div');
     pic.innerHTML = decorated(t, 7, true);
-    return el('a', { href: `#tree-${t.id}` }, pic, `${t.name}'s tree`);
+    const link = el('a', { href: treeURL(t.id) }, pic, `${t.name}'s tree`);
+    link.dataset.tree = t.id;
+    return link;
   }));
 }
 
@@ -489,7 +626,7 @@ $('#make').addEventListener('submit', async (e) => {
     remember({ id, key, name: tree.name, color: tree.color, topper: tree.topper, trim: tree.trim });
     $('#make').reset();
     drawDraft();
-    location.hash = `tree-${id}`;
+    visit(id);
     toast('Your tree is ready.');
   } catch (err) {
     error.textContent = err.message;
@@ -510,7 +647,7 @@ $('#unlock').addEventListener('submit', async (e) => {
     if (!owner) throw new Error("That key doesn't match this tree.");
     remember({ id, key, name: tree.name, color: tree.color, topper: tree.topper, trim: tree.trim });
     $('#owner-key').value = '';
-    location.hash = `tree-${id}`;
+    visit(id);
   } catch (err) {
     error.textContent = err.message;
     error.hidden = false;
@@ -566,6 +703,30 @@ const snowSize = new ResizeObserver(sizeSnow);
 snowSize.observe(canvas);
 requestAnimationFrame(tick);
 
+// ---------- add to home screen ----------
+let installPrompt = null;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  $('#install').hidden = false;
+  $('#install-button').hidden = false;
+});
+$('#install-button').addEventListener('click', async () => {
+  installPrompt?.prompt();
+  const choice = await installPrompt?.userChoice;
+  installPrompt = null;
+  if (choice?.outcome === 'accepted') $('#install').hidden = true;
+});
+if (/iPhone|iPad/.test(navigator.userAgent) && !inApp && !standalone && !preview) {
+  $('#install').hidden = false;
+  $('#install-how').textContent = 'In Safari, tap Share, then Add to Home Screen. Open it from there and paste your owner key once.';
+}
+if (inApp) {
+  $('#make-inapp').hidden = false;
+  $('#make-inapp').textContent = `You're in ${inApp}'s browser. You can make a tree here, but save your owner key, because this browser may forget it.`;
+}
+
 // ---------- start ----------
 $('#bunting').innerHTML = [[250, 262, 440, 330, 676, 276], [702, 276, 930, 344, 1184, 258]].flatMap(([x0, y0, cx, cy, x1, y1], line) => Array.from({ length: 11 }, (_, i) => {
   const t = (i + 1) / 12, u = 1 - t;
@@ -581,10 +742,11 @@ $('#step-read').append(el('p', { className: 'tag mini', textContent: "I have you
 
 strand($('#steps'), [...$('#steps').children], 230);
 
-const refresh = () => { if (view?.data && !document.hidden && !hangBox.open && !readBox.open) load(); };
+const refresh = () => { if (view?.data && !document.hidden && !hangBox.open && !readBox.open && !storyBox.open) load(); };
 addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60000);
-addEventListener('hashchange', go);
+addEventListener('hashchange', () => { if (!byPath()) go(); });
+addEventListener('popstate', () => { if (byPath()) go(); });
 
 // On claude.ai a new version reloads the page: keep whatever was typed.
 const hot = self.claude?.hot;
